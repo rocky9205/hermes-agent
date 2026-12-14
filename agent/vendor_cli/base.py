@@ -191,6 +191,14 @@ class VendorCLI:
         json_events: bool = False,
         timeout: float = 600.0,
         extra: Sequence[str] = (),
+        mode: Optional[str] = None,
+        settings: Optional[str] = None,
+        project: Optional[str] = None,
+        new_project: bool = False,
+        remote_agent: bool = False,
+        continue_last: bool = False,
+        conversation: Optional[str] = None,
+        config: Sequence[str] = (),
     ) -> CommandResult:
         raise Unsupported(f"{self.name} has no one-shot run verb")
 
@@ -211,6 +219,19 @@ class VendorCLI:
 
     def list_plugins(self) -> str:
         raise Unsupported(f"{self.name} exposes no plugin listing")
+
+    # -- diagnostics -----------------------------------------------------
+    def doctor(self) -> str:
+        raise Unsupported(f"{self.name} has no doctor verb")
+
+    def features(self) -> str:
+        raise Unsupported(f"{self.name} exposes no feature flags")
+
+    def changelog(self) -> str:
+        raise Unsupported(f"{self.name} has no changelog verb")
+
+    def self_update(self) -> CommandResult:
+        raise Unsupported(f"{self.name} cannot self-update from here")
 
     # -- helpers --------------------------------------------------------
     def version(self) -> Optional[str]:

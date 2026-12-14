@@ -111,21 +111,65 @@ def test_agy_review_is_unsupported(bin_dir):
 
 # -- CLI surface ----------------------------------------------------------
 
+def _run_args(**over):
+    base = dict(vendor="antigravity", prompt="hi", model=None, sandbox=None, cwd=None,
+                events=False, timeout=30.0, extra=None, json=False, mode=None,
+                settings=None, project=None, new_project=False, remote_agent=False,
+                continue_last=False, conversation=None, config=None)
+    base.update(over)
+    return argparse.Namespace(**base)
+
+
 def test_cli_run_passes_through(bin_dir, capsys):
     _fake_binary(bin_dir, "agy", 'echo "收到"\nexit 0\n')
-    code = cli_run.cmd_run(argparse.Namespace(
-        vendor="antigravity", prompt="hi", model=None, sandbox=None, cwd=None,
-        events=False, timeout=30.0, extra=None, json=False))
+    code = cli_run.cmd_run(_run_args())
     assert code == cli_run.EXIT_OK
     assert "收到" in capsys.readouterr().out
 
 
 def test_cli_run_failure_exit_code(bin_dir):
     _fake_binary(bin_dir, "agy", 'echo "boom" >&2\nexit 1\n')
-    code = cli_run.cmd_run(argparse.Namespace(
-        vendor="antigravity", prompt="hi", model=None, sandbox=None, cwd=None,
-        events=False, timeout=30.0, extra=None, json=False))
-    assert code == cli_run.EXIT_VENDOR_FAILURE
+    assert cli_run.cmd_run(_run_args()) == cli_run.EXIT_VENDOR_FAILURE
+
+
+def test_agy_run_carries_session_parameters(bin_dir, tmp_path):
+    record = _argv_recording(bin_dir, tmp_path, "agy")
+    _agy().run_prompt("go", mode="plan", settings='{"a":1}', project="p1",
+                      new_project=True, remote_agent=True, continue_last=True,
+                      conversation="c1")
+    argv = record.read_text()
+    for flag in ("--mode plan", "--settings", "--project p1", "--new-project",
+                 "--remote-agent", "--continue", "--conversation c1"):
+        assert flag in argv
+
+
+def test_codex_rejects_agy_only_parameters(bin_dir):
+    _fake_binary(bin_dir, "codex", "exit 0\n")
+    with pytest.raises(Unsupported) as excinfo:
+        _codex().run_prompt("go", mode="plan")
+    assert "mode" in str(excinfo.value)
+
+
+def test_codex_config_flag(bin_dir, tmp_path):
+    record = _argv_recording(bin_dir, tmp_path, "codex")
+    _codex().run_prompt("go", config=["model_reasoning_effort=high"])
+    assert "-c model_reasoning_effort=high" in record.read_text()
+
+
+def test_diag_readonly_passthrough(bin_dir, capsys):
+    _fake_binary(bin_dir, "codex", 'echo "doctor-ok"\nexit 0\n')
+    code = cli_run.cmd_diag(argparse.Namespace(vendor="codex", json=False,
+                                               diag_action="doctor"))
+    assert code == cli_run.EXIT_OK
+    assert "doctor-ok" in capsys.readouterr().out
+
+
+def test_diag_update_requires_yes(bin_dir, capsys):
+    _fake_binary(bin_dir, "codex", "exit 0\n")
+    code = cli_run.cmd_diag(argparse.Namespace(vendor="codex", json=False,
+                                               diag_action="update", yes=False))
+    assert code == cli_run.EXIT_UNSUPPORTED
+    assert "destructive" in capsys.readouterr().err
 
 
 def test_cli_ext_json(bin_dir, capsys):
