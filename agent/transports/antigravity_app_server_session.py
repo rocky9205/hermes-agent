@@ -86,6 +86,7 @@ class AntigravityAppServerSession:
         effort: Optional[str] = None,
         mcp_servers: Optional[list[dict[str, Any]]] = None,
         resume_session_id: Optional[str] = None,
+        hermes_session_id: Optional[str] = None,
         on_event: Optional[Callable[[dict[str, Any]], None]] = None,
         approval_callback: Optional[Callable[[dict[str, Any]], bool]] = None,
         client_factory: Optional[Callable[..., AntigravityAppServerClient]] = None,
@@ -98,6 +99,7 @@ class AntigravityAppServerSession:
         self._effort = effort
         self._mcp_servers = list(mcp_servers or ())
         self._resume_session_id = resume_session_id
+        self.hermes_session_id = hermes_session_id
         self._on_event = on_event
         self._approval_callback = approval_callback
         self._client_factory = client_factory or (lambda **kw: AntigravityAppServerClient(**kw))
@@ -115,6 +117,11 @@ class AntigravityAppServerSession:
     @property
     def session_id(self) -> Optional[str]:
         return self._session_id
+
+    @property
+    def cwd(self) -> Optional[str]:
+        """Working directory this session was opened in (the runtime reuses by cwd)."""
+        return self._cwd
 
     def ensure_started(self) -> str:
         """Spawn + initialize + ``session/new|resume`` (idempotent); returns the ACP session id."""

@@ -1463,7 +1463,7 @@ def build_turn_context(
                 agent, messages[current_turn_user_idx], ext_prefetch_cache, plugin_user_context,
                 preflight_compressed=compaction.compressed,
             )
-        elif not moa_active and getattr(agent, "api_mode", None) not in ("codex_app_server", "antigravity_acp"):
+        elif not moa_active and getattr(agent, "api_mode", None) not in ("codex_app_server", "antigravity_acp", "antigravity_app_server"):
             _stamp_api_content_sidecar(
                 agent, messages, current_turn_user_idx, ext_prefetch_cache,
                 plugin_user_context, preflight_compressed=compaction.compressed,
@@ -1514,7 +1514,7 @@ def _backfill_committed_api_content(
     """
     from agent.context_compressor import _DB_PERSISTED_MARKER
 
-    if not msg.get(_DB_PERSISTED_MARKER) or moa_config or getattr(agent, "api_mode", None) in ("codex_app_server", "antigravity_acp"):
+    if not msg.get(_DB_PERSISTED_MARKER) or moa_config or getattr(agent, "api_mode", None) in ("codex_app_server", "antigravity_acp", "antigravity_app_server"):
         return True
     from agent.session_persistence import _persist_lock
 
