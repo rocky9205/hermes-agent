@@ -154,5 +154,42 @@ class AntigravityCLI(VendorCLI):
             args.append("-y")
         return self.run(args, timeout=600.0)
 
+    # -- run (print mode) ------------------------------------------------
+    def run_prompt(self, prompt, *, model=None, sandbox=None, cwd=None,
+                   json_events=False, timeout=600.0, extra=()) -> CommandResult:
+        """One-shot ``agy -p``. ``cwd`` is expressed as ``--add-dir`` (agy's workspace model)."""
+        if not str(prompt or "").strip():
+            raise Unsupported("run needs a prompt")
+        args: list[str] = []
+        if model:
+            args += ["--model", str(model)]
+        if sandbox:
+            args.append("--sandbox")
+        if cwd:
+            args += ["--add-dir", str(cwd)]
+        args += ["--output-format", "json" if json_events else "text"]
+        args += [str(a) for a in extra]
+        args += ["-p", str(prompt)]
+        return self.run(args, timeout=timeout)
+
+    def review(self, **_kwargs) -> CommandResult:
+        # agy has no review subcommand; plan mode is the closest gesture and is
+        # exposed through run_prompt(--mode plan), not faked here.
+        raise Unsupported(
+            "agy has no review verb; use `cli-run --extra '--mode=plan'` for a read-only pass")
+
+    # -- extensions ------------------------------------------------------
+    def list_mcp(self) -> str:
+        result = self.run(["mcp", "list"], timeout=90.0)
+        if not result.ok:
+            raise Unsupported(f"agy mcp list failed: {result.text() or result.returncode}")
+        return result.text()
+
+    def list_plugins(self) -> str:
+        result = self.run(["plugin", "list"], timeout=90.0)
+        if not result.ok:
+            raise Unsupported(f"agy plugin list failed: {result.text() or result.returncode}")
+        return result.text()
+
 
 register(AntigravityCLI())
