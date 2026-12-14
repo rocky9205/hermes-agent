@@ -189,7 +189,28 @@ def route_supports_persistent_reasoning(
 
 
 def codex_supported_efforts(model: Optional[str]) -> tuple[str, ...]:
-    """Supported effort set for an OpenAI/Codex Responses model."""
+    """Supported effort set for an OpenAI/Codex Responses model.
+
+    Provider-provided first: the codex app-server ``model/list`` ladder recorded by
+    :mod:`agent.codex_model_efforts` is the vendor's own answer for this account. The
+    per-generation tables below stay as the cold-cache fallback; a recorded ladder that
+    omits ``none`` still keeps Hermes' thinking-off switch when the static table had it.
+    """
+    static = _codex_static_efforts(model)
+    try:
+        from agent.codex_model_efforts import codex_live_supported_efforts
+
+        live = codex_live_supported_efforts(model)
+    except Exception:  # a hot path must never break on the cache read
+        live = None
+    if live:
+        if "none" in static and "none" not in live:
+            return ("none", *live)
+        return live
+    return static
+
+
+def _codex_static_efforts(model: Optional[str]) -> tuple[str, ...]:
     bare = (model or "").strip().lower().rsplit("/", 1)[-1]
     if (
         is_astra_model(model)

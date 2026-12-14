@@ -81,6 +81,19 @@ def _default_official_command() -> str:
 _REPLAY_PROVIDER_ID = "antigravity-acp-replay"
 _KNOWN_EXTRA_PROVIDERS = frozenset({_REPLAY_PROVIDER_ID})
 
+#: Thinking tiers agy publishes as sibling model ids (``<base>-low`` … ``<base>-xhigh``).
+_AGY_TIER_SUFFIXES: tuple[str, ...] = ("xhigh", "medium", "high", "low", "max")
+
+
+def _split_agy_tier(model_id: str) -> tuple[str, str | None]:
+    """``(base, tier)`` — split a trailing ``-low/-medium/-high/-xhigh`` tier suffix off a model id."""
+    lowered = model_id.strip().lower()
+    for tier in _AGY_TIER_SUFFIXES:
+        suffix = "-" + tier
+        if lowered.endswith(suffix) and len(lowered) > len(suffix):
+            return lowered[: -len(suffix)], tier
+    return lowered, None
+
 
 def _stored_launch_config() -> tuple[str | None, tuple[str, ...], frozenset[str]]:
     """Load the installer-written launch configuration (optional per field).
@@ -145,6 +158,36 @@ class AntigravityACPProfile(ProviderProfile):
         # read/replace pattern used here.
         self._login_probe_cache: tuple[float, bool] | None = None
         self._models_cache: tuple[float, list[dict[str, Any]]] | None = None
+
+    def supported_reasoning_efforts(self, model: str | None = None) -> tuple[str, ...] | None:
+        """Thinking tiers the account actually offers for ``model``, from the live model ids.
+
+        agy publishes each tier as its own sibling model id (``gemini-4-neon-low`` /
+        ``-medium`` / ``-high`` / ``-xhigh``), so the sibling rows are the vendor's own
+        answer — no static ladder. Orchestrator ids have no siblings -> ``None`` (no
+        declared ladder; the override below still folds them to ``none``).
+        CACHE-ONLY: returns ``None`` until a model discovery has warmed ``_models_cache``.
+        """
+        if not model:
+            return None
+        cached = self._models_cache
+        if cached is None:
+            return None
+        tiers = {"low", "medium", "high", "xhigh", "max"}
+        base, _ = _split_agy_tier(str(model))
+        found: set[str] = set()
+        for row in cached[1]:
+            if not isinstance(row, dict):
+                continue
+            mid = str(row.get("id") or "").strip()
+            if not mid:
+                continue
+            sib_base, tier = _split_agy_tier(mid)
+            if tier and sib_base == base and tier in tiers:
+                found.add(tier)
+        if not found:
+            return None
+        return tuple(t for t in ("low", "medium", "high", "xhigh", "max") if t in found)
 
     def reasoning_effort_overrides(self, model: str | None = None) -> dict[str, str] | None:
         """agy encodes the thinking tier inside the model id (gemini-4-*-low|medium|high|xhigh);
