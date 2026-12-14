@@ -33,6 +33,12 @@ CORE_RUNTIME_KEYS: dict[str, str] = {
     "dashboard.kanban": "plugins/kanban/dashboard/plugin_api.py (bundled dashboard tab preferences)",
     # Open dict read by available_personalities(); root ``personalities`` is the schema twin.
     "agent.personalities": "hermes_cli/personality.py available_personalities()",
+    # The live effort dial: every session resolves it (per-model reasoning_overrides > this) in
+    # hermes_constants.resolve_reasoning_config(); DEFAULT_CONFIG only seeds the schema twins
+    # (``reasoning_echo`` / ``reasoning_overrides``), so without this entry setting the key warned
+    # that Hermes "may not read it" while it steered every request.
+    "agent.reasoning_effort": "hermes_constants.resolve_reasoning_config() (subagents: agent/subagents/config.py)",
+    "subagents.reasoning_effort": "agent/subagents/config.py (empty = inherit the parent's effort)",
     "dashboard.sessions": "hermes_cli/web_server_session_relay.py sessions_mode() (legacy|gateway; unset = gateway, legacy on Hermes Cloud)",
 }
 
