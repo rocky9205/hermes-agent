@@ -576,6 +576,15 @@ class ProviderProfile:
         """
         return None
 
+    def reasoning_available(self, model: str | None = None) -> bool | None:
+        """Whether *model* offers any reasoning-level control on this provider.
+
+        ``None`` (default) — unknown: keep the reasoning controls.
+        ``False`` — no levels at all (e.g. antigravity orchestrator ids have no tiered
+        siblings): the picker hides the effort/reasoning controls for this model.
+        """
+        return None
+
     def reasoning_effort_overrides(
         self, model: str | None = None
     ) -> dict[str, str] | None:

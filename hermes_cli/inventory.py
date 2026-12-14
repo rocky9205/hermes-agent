@@ -713,6 +713,7 @@ def _apply_capabilities(rows: list[dict], *, metadata_config: dict | None = None
             if reasoning:
                 # A provider whose own ladder has no off level cannot disable thinking
                 # (codex 6.x: low..max) -> hide the Desktop thinking toggle.
+                _profile = None
                 try:
                     from providers import get_provider_profile
 
@@ -722,6 +723,15 @@ def _apply_capabilities(rows: list[dict], *, metadata_config: dict | None = None
                     _can_disable = None
                 if _can_disable is False:
                     entry["can_disable_reasoning"] = False
+                # No reasoning-level control at all for this model (antigravity orchestrator
+                # ids have no tiered siblings) -> the Desktop hides the effort/reasoning controls.
+                try:
+                    _avail = _profile.reasoning_available(model) if _profile is not None else None
+                except Exception:  # a menu must never break on a profile read
+                    _avail = None
+                if _avail is False:
+                    entry["reasoning"] = False
+                    entry.pop("reasoning_efforts", None)
 
             if reasoning and read_reasoning_catalog is not None:
                 try:

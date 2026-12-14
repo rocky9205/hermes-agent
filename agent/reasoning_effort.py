@@ -394,7 +394,16 @@ def explicit_route_efforts(
         logging.getLogger(__name__).debug("profile effort-vocabulary lookup failed for %s", provider, exc_info=True)
         pluggable = None
     if pluggable:
-        return pluggable if "none" in pluggable else ("none", *pluggable)
+        if "none" in pluggable:
+            return pluggable
+        # A profile whose vendor ladder has no off level and says so (codex 6.x) gets the
+        # ladder verbatim — the Desktop hides the thinking toggle for it anyway.
+        try:
+            if profile is not None and profile.can_disable_reasoning(model) is False:
+                return tuple(pluggable)
+        except Exception:  # a menu must never break on a profile read
+            pass
+        return ("none", *pluggable)
     return ()
 
 

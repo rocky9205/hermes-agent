@@ -1,6 +1,6 @@
 name: hermes-antigravity-native-adapter
 kind: model-provider
-version: 0.2.1
+version: 0.2.2
 description: Antigravity ACP adapter with native coding tools and workspace permissions
 author: rhgo1749 and local fork contributors
 # Compatibility floor proven by CI (catalog-floor-gate job): official Hermes
