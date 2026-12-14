@@ -155,13 +155,26 @@ def _ensure_session(agent: Any) -> AntigravityAppServerSession:
     return session
 
 
+_AGY_EFFORT_LEVELS = frozenset({"none", "low", "medium", "high", "xhigh", "max"})
+
+
 def _reasoning_effort(agent: Any) -> Optional[str]:
-    """agy takes effort as ``session/set_config_option``; the model id may already carry a tier."""
+    """agy takes effort as ``session/set_config_option``; ``none`` is agy's own off value.
+
+    ``none``/``false``/``disabled`` and ``enabled: False`` map to ``"none"`` (send it — omitting
+    the option leaves agy's default thinking on). ``minimal`` (Hermes-only) folds to ``low``.
+    """
     config = getattr(agent, "reasoning_config", None)
-    if isinstance(config, dict):
-        effort = config.get("effort")
-        if isinstance(effort, str) and effort.strip() and effort.strip().lower() not in {"none", "false"}:
-            return effort.strip().lower()
+    if not isinstance(config, dict):
+        return None
+    effort = config.get("effort")
+    level = effort.strip().lower() if isinstance(effort, str) else ""
+    if level in {"none", "false", "disabled"} or (not level and config.get("enabled") is False):
+        return "none"
+    if level == "minimal":
+        return "low"
+    if level in _AGY_EFFORT_LEVELS:
+        return level
     return None
 
 
