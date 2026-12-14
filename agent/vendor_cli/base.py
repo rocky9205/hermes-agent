@@ -49,6 +49,30 @@ class VendorStatus:
         }
 
 
+@dataclass(frozen=True)
+class VendorSession:
+    """One stored conversation as the vendor reports it."""
+
+    vendor: str
+    session_id: str
+    title: str = ""
+    updated_at: Optional[float] = None
+    model: Optional[str] = None
+    path: Optional[str] = None
+    extra: dict = field(default_factory=dict)
+
+    def as_dict(self) -> dict:
+        return {
+            "vendor": self.vendor,
+            "id": self.session_id,
+            "title": self.title,
+            "updated_at": self.updated_at,
+            "model": self.model,
+            "path": self.path,
+            "extra": self.extra,
+        }
+
+
 @dataclass
 class CommandResult:
     returncode: int
@@ -139,6 +163,22 @@ class VendorCLI:
 
     def models(self) -> list[tuple[str, str]]:
         raise Unsupported(f"{self.name} exposes no model catalog command")
+
+    # -- sessions -------------------------------------------------------
+    def sessions(self, *, limit: int = 20) -> list[VendorSession]:
+        raise Unsupported(f"{self.name} exposes no session listing")
+
+    def fork_session(self, session_id: str) -> VendorSession:
+        raise Unsupported(f"{self.name} cannot fork a session")
+
+    def archive_session(self, session_id: str) -> CommandResult:
+        raise Unsupported(f"{self.name} cannot archive a session")
+
+    def delete_session(self, session_id: str) -> CommandResult:
+        raise Unsupported(f"{self.name} cannot delete a session")
+
+    def compact_sessions(self, session_ids: Sequence[str] = ()) -> CommandResult:
+        raise Unsupported(f"{self.name} cannot compact sessions")
 
     # -- helpers --------------------------------------------------------
     def version(self) -> Optional[str]:
