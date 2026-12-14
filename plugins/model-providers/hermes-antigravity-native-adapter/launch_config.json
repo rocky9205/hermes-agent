@@ -1,0 +1,9 @@
+{
+  "process_command": "/home/rocky/.local/bin/agy",
+  "process_args": [
+    "acp",
+    "--sandbox",
+    "--add-dir",
+    "/home/rocky/hermes-antigravity-workspace"
+  ]
+}
