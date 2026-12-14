@@ -1625,6 +1625,8 @@ def _turn_without_loop(agent: Any, s: _LoopState, block_message: str) -> Optiona
         return _codex_app_server_turn(agent, s)
     if agent.api_mode == "antigravity_acp":
         return _antigravity_acp_turn(agent, s)
+    if agent.api_mode == "antigravity_app_server":
+        return _antigravity_app_server_turn(agent, s)
     return None
 
 
@@ -1634,6 +1636,22 @@ def _antigravity_acp_turn(agent: Any, s: Any) -> Optional[dict[str, Any]]:
     if isinstance(user_input, str) and getattr(s, "_spoken_reply_note", None):
         user_input = f"{user_input}\n\n{s._spoken_reply_note}"
     return agent._run_antigravity_acp_turn(
+        user_message=user_input,
+        original_user_message=s.original_user_message,
+        messages=s.messages,
+        effective_task_id=s.effective_task_id,
+        should_review_memory=s._should_review_memory,
+        turn_id=s.turn_id,
+        stream_callback=getattr(s, "stream_callback", None),
+    )
+
+
+def _antigravity_app_server_turn(agent: Any, s: Any) -> Optional[dict[str, Any]]:
+    """Dispatch one complete turn to the Antigravity app-server runtime (``agy acp``)."""
+    user_input = s.user_message
+    if isinstance(user_input, str) and getattr(s, "_spoken_reply_note", None):
+        user_input = f"{user_input}\n\n{s._spoken_reply_note}"
+    return agent._run_antigravity_app_server_turn(
         user_message=user_input,
         original_user_message=s.original_user_message,
         messages=s.messages,

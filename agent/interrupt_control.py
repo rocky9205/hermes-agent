@@ -174,6 +174,14 @@ def requeue_drained_steer(agent, steer_text: str) -> None:
         _set_steer_parts(agent, _steer_parts(agent) + parts)
 
 
+def _ic_antigravity_app_server_method(agent, name: str):
+    """Antigravity app-server owns its model/tool loop; return its ``name`` hook or None."""
+    if getattr(agent, "api_mode", None) != "antigravity_app_server":
+        return None
+    method = getattr(getattr(agent, "_antigravity_app_server_session", None), name, None)
+    return method if callable(method) else None
+
+
 def _ic_codex_method(agent, name: str):
     """Codex app-server owns its model/tool loop; return its ``name`` hook or None."""
     if getattr(agent, "api_mode", None) != "codex_app_server":
@@ -324,6 +332,13 @@ class InterruptControlMixin:
             self._pending_redirect = None
 
         # Codex watches a private interrupt event rather than Hermes' per-thread flag.
+        _antigravity_cancel = _ic_antigravity_app_server_method(self, "request_cancel")
+        if _antigravity_cancel is not None:
+            try:
+                _antigravity_cancel()
+            except Exception:
+                logger.debug("Failed to interrupt Antigravity app-server turn", exc_info=True)
+
         _request_interrupt = _ic_codex_method(self, "request_interrupt")
         if _request_interrupt is not None:
             try:

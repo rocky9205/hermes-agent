@@ -981,6 +981,7 @@ class AIAgent(
         self._close_request_clients("cache_evict")
         # The Codex app-server child is an LLM client, not session tool state: the evicted instance is popped
         # from the cache and a rebuilt agent spawns its own child, so an unclosed one leaks for the gateway's life.
+        _quietly(self._close_antigravity_app_server_session)
         _quietly(self._close_codex_session)
         _quietly(self._close_antigravity_acp_session)
         if getattr(self, "_memory_manager", None) is not None:
@@ -1001,6 +1002,7 @@ class AIAgent(
         _quietly(release_for_agent, self)
         _quietly(self._drop_shared_client, lambda c: self._close_openai_client(c, reason="agent_close", shared=True))
         self._close_request_clients("agent_close")
+        _quietly(self._close_antigravity_app_server_session)
         _quietly(self._close_codex_session)
         _quietly(self._close_antigravity_acp_session)
         # Free conversation history proactively: callers may still hold the closed agent. The DB-flush
@@ -1057,6 +1059,14 @@ class AIAgent(
         """Drop the cached per-request wire clients (reused across sequential LLM calls)."""
         _quietly(self._close_cached_request_openai_client, reason=reason)
         _quietly(self._close_cached_request_anthropic_client, reason=reason)
+
+    def _close_antigravity_app_server_session(self) -> None:
+        """Close the Antigravity ACP session + child process if this agent owns one."""
+        if getattr(self, "_antigravity_app_server_session", None) is None:
+            return
+        from agent.antigravity_runtime import close_antigravity_app_server
+
+        _quietly(close_antigravity_app_server, self)
 
     def _close_codex_session(self) -> None:
         """Close the Codex app-server session (else the child keeps running); the attribute is cleared BEFORE

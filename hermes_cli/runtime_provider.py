@@ -361,6 +361,7 @@ _ANTIGRAVITY_ACP_PROVIDERS = frozenset({
     "agy-mcp",
     "antigravity",
 })
+_ANTIGRAVITY_PROVIDERS = frozenset({"antigravity-acp", "antigravity", "agy", "antigravity-app-server"})
 
 
 def _maybe_apply_antigravity_acp_runtime(*, provider: str, api_mode: str, model_cfg: Optional[dict[str, Any]],
@@ -372,6 +373,26 @@ def _maybe_apply_antigravity_acp_runtime(*, provider: str, api_mode: str, model_
     norm_requested = str(requested_provider or "").strip().lower()
     if norm_provider in _ANTIGRAVITY_ACP_PROVIDERS or norm_requested in _ANTIGRAVITY_ACP_PROVIDERS:
         return "antigravity_acp"
+    return api_mode
+
+
+def _maybe_apply_antigravity_app_server_runtime(*, provider: str, api_mode: str,
+                                                model_cfg: Optional[dict[str, Any]],
+                                                requested_provider: str = "") -> str:
+    """Opt-in rewrite to `"antigravity_app_server"` via ``model.antigravity_runtime``.
+
+    Mirrors the codex hook: only an Antigravity provider (or a request naming one) is eligible,
+    and an unset / "auto" / empty setting is a no-op.
+    """
+    if not model_cfg:
+        return api_mode
+    requested_runtime = str(model_cfg.get("antigravity_runtime") or "").strip().lower()
+    if requested_runtime != "antigravity_app_server":
+        return api_mode
+    norm_provider = str(provider or "").strip().lower()
+    norm_requested = str(requested_provider or "").strip().lower()
+    if norm_provider in _ANTIGRAVITY_PROVIDERS or norm_requested in _ANTIGRAVITY_PROVIDERS:
+        return "antigravity_app_server"
     return api_mode
 
 
@@ -1412,6 +1433,13 @@ def resolve_runtime_provider(*, requested: Optional[str] = None, explicit_api_ke
     api_mode = _maybe_apply_codex_app_server_runtime(
         provider=runtime.get("provider", ""), api_mode=runtime.get("api_mode", ""), model_cfg=_get_model_config(),
         requested_provider=requested_alias)
+    antigravity_mode = _maybe_apply_antigravity_app_server_runtime(
+        provider=runtime.get("provider", ""), api_mode=api_mode, model_cfg=_get_model_config(),
+        requested_provider=requested_alias)
+    if antigravity_mode != api_mode:
+        logger.info("model.antigravity_runtime=antigravity_app_server overrides the %s runtime (source=%s)",
+                    runtime.get("provider"), runtime.get("source"))
+    api_mode = antigravity_mode
     if api_mode != runtime.get("api_mode"):
         logger.info("model.openai_runtime=codex_app_server overrides the %s runtime (source=%s); its credential/endpoint "
                     "is not used — the app-server authenticates with its own login", runtime.get("provider"), runtime.get("source"))

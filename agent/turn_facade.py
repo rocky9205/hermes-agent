@@ -263,3 +263,4 @@ class TurnFacadeMixin:
 
     _run_codex_app_server_turn = _forward("agent.codex_runtime", "run_codex_app_server_turn")
     _run_antigravity_acp_turn = _forward("agent.antigravity_acp_runtime", "run_antigravity_acp_turn")
+    _run_antigravity_app_server_turn = _forward("agent.antigravity_runtime", "run_antigravity_app_server_turn")
