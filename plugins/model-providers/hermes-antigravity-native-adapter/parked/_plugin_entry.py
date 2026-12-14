@@ -253,7 +253,7 @@ class AntigravityAcpMcpProfile(ProviderProfile):
         """Rows already discovered (cache only — never spawns the server)."""
         cache_map = getattr(self, "_models_cache", None)
         if not isinstance(cache_map, dict):
-            return []
+            cache_map = {}
         rows: list[dict[str, Any]] = []
         for entry in cache_map.values():
             try:
