@@ -142,8 +142,10 @@ class TestTurnContract:
 
         run_antigravity_app_server_turn(agent, user_message="hi", original_user_message="hi", messages=messages)
 
-        assert [m["role"] for m in messages] == ["user", "assistant", "tool"]
-        assert agent._flush_calls and agent._flush_calls[-1][-1]["content"] == "body"
+        # projected tool rows, then the assistant reply that ends the turn
+        assert [m["role"] for m in messages] == ["user", "assistant", "tool", "assistant"]
+        assert messages[-1]["content"] == "OK"
+        assert agent._flush_calls and agent._flush_calls[-1][-1]["content"] == "OK"
 
     def test_session_binding_is_stored_after_a_persisted_turn(self, monkeypatch, no_runtime_side_fx):
         agent = FakeAgent()
