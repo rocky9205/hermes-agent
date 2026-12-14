@@ -50,6 +50,20 @@ class DeepSeekProfile(ProviderProfile):
             return {"thinking": {"type": "disabled"}}, {}
         return extras, top_level
 
+    def supported_reasoning_efforts(self, model: str | None = None) -> tuple[str, ...] | None:
+        """Levels the DeepSeek ``/models`` reply publishes (``effort.supported_levels``).
+
+        Live-verified: deepseek-flash / deepseek-v4-pro both answer
+        ``{"supported_levels": ["low", "high", "max"], "default_level": "high"}``.
+        Cache-only; ``None`` when the probe has not run yet (static table stays the fallback).
+        """
+        try:
+            from agent.provider_effort_caps import supported_efforts_for
+
+            return supported_efforts_for(self.base_url, model)
+        except Exception:  # noqa: BLE001 - a menu must never break on a cache read
+            return None
+
 
 deepseek = DeepSeekProfile(
     name="deepseek", aliases=("deepseek-chat", "deep-seek"), env_vars=("DEEPSEEK_API_KEY",), display_name="DeepSeek",
