@@ -355,6 +355,26 @@ def _maybe_apply_codex_app_server_runtime(*, provider: str, api_mode: str, model
     return api_mode
 
 
+_ANTIGRAVITY_ACP_PROVIDERS = frozenset({
+    "antigravity-acp",
+    "antigravity-acp-mcp",
+    "agy-mcp",
+    "antigravity",
+})
+
+
+def _maybe_apply_antigravity_acp_runtime(*, provider: str, api_mode: str, model_cfg: Optional[dict[str, Any]],
+                                         requested_provider: str = "") -> str:
+    """Opt-in rewrite to "antigravity_acp" via ``model.antigravity_runtime`` for Antigravity providers."""
+    if not model_cfg or str(model_cfg.get("antigravity_runtime") or "").strip().lower() != "antigravity_acp":
+        return api_mode
+    norm_provider = str(provider or "").strip().lower()
+    norm_requested = str(requested_provider or "").strip().lower()
+    if norm_provider in _ANTIGRAVITY_ACP_PROVIDERS or norm_requested in _ANTIGRAVITY_ACP_PROVIDERS:
+        return "antigravity_acp"
+    return api_mode
+
+
 # ── base_url / credential helpers ──────────────────────────────────────────────────────────
 
 _ANTHROPIC_DEFAULT_BASE_URL = "https://api.anthropic.com"
@@ -1395,7 +1415,13 @@ def resolve_runtime_provider(*, requested: Optional[str] = None, explicit_api_ke
     if api_mode != runtime.get("api_mode"):
         logger.info("model.openai_runtime=codex_app_server overrides the %s runtime (source=%s); its credential/endpoint "
                     "is not used — the app-server authenticates with its own login", runtime.get("provider"), runtime.get("source"))
-    runtime["api_mode"] = api_mode
+    ag_api_mode = _maybe_apply_antigravity_acp_runtime(
+        provider=runtime.get("provider", ""), api_mode=api_mode, model_cfg=_get_model_config(),
+        requested_provider=requested_alias)
+    if ag_api_mode != api_mode:
+        logger.info("model.antigravity_runtime=antigravity_acp overrides the %s runtime (source=%s)",
+                    runtime.get("provider"), runtime.get("source"))
+    runtime["api_mode"] = ag_api_mode
     from hermes_cli.runtime_provider_missing_key import raise_if_declared_key_missing
     raise_if_declared_key_missing(requested_provider, runtime, _get_model_config(), _FROZEN_RUNTIME_CONFIG.get(),
                                   explicit_api_key=explicit_api_key)

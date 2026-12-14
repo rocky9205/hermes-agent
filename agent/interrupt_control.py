@@ -182,6 +182,14 @@ def _ic_codex_method(agent, name: str):
     return method if callable(method) else None
 
 
+def _ic_antigravity_acp_method(agent, name: str):
+    """Antigravity ACP owns its model/tool loop; return its ``name`` hook or None."""
+    if getattr(agent, "api_mode", None) != "antigravity_acp":
+        return None
+    method = getattr(getattr(agent, "_antigravity_acp_session", None), name, None)
+    return method if callable(method) else None
+
+
 def _ic_abort_active_request(agent, reason: str, failure_log: str) -> None:
     """Shut the registered in-flight request's sockets (cron turns register their client here)."""
     abort = getattr(agent, "_active_request_abort", None)
@@ -322,6 +330,12 @@ class InterruptControlMixin:
                 _request_interrupt()
             except Exception:
                 logger.debug("Failed to interrupt Codex app-server turn", exc_info=True)
+        _ag_interrupt = _ic_antigravity_acp_method(self, "request_interrupt")
+        if _ag_interrupt is not None:
+            try:
+                _ag_interrupt()
+            except Exception:
+                logger.debug("Failed to interrupt Antigravity ACP turn", exc_info=True)
 
         # Cron turns request on the conversation thread (no nested interrupt-worker deadlock); their client
         # is registered here so this cross-thread interrupt can still shut the sockets.
