@@ -204,8 +204,6 @@ def codex_supported_efforts(model: Optional[str]) -> tuple[str, ...]:
     except Exception:  # a hot path must never break on the cache read
         live = None
     if live:
-        if "none" in static and "none" not in live:
-            return ("none", *live)
         return live
     return static
 

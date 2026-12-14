@@ -568,6 +568,14 @@ class ProviderProfile:
         """
         return None
 
+    def can_disable_reasoning(self, model: str | None = None) -> bool | None:
+        """Whether *model* can turn thinking fully off on this provider.
+
+        ``None`` (default) — unknown: the picker keeps its default toggle.
+        ``False`` — the provider's own ladder has no off/none level; hide the toggle.
+        """
+        return None
+
     def reasoning_effort_overrides(
         self, model: str | None = None
     ) -> dict[str, str] | None:

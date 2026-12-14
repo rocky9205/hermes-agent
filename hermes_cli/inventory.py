@@ -710,6 +710,19 @@ def _apply_capabilities(rows: list[dict], *, metadata_config: dict | None = None
                 # The model's own declared levels (#164122): the same answer the entry clamp uses.
                 entry["reasoning_efforts"] = list(levels)
 
+            if reasoning:
+                # A provider whose own ladder has no off level cannot disable thinking
+                # (codex 6.x: low..max) -> hide the Desktop thinking toggle.
+                try:
+                    from providers import get_provider_profile
+
+                    _profile = get_provider_profile(slug)
+                    _can_disable = _profile.can_disable_reasoning(model) if _profile is not None else None
+                except Exception:  # a menu must never break on a profile read
+                    _can_disable = None
+                if _can_disable is False:
+                    entry["can_disable_reasoning"] = False
+
             if reasoning and read_reasoning_catalog is not None:
                 try:
                     detail = read_reasoning_catalog(model)

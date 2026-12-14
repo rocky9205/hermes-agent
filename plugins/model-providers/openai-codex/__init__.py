@@ -18,6 +18,15 @@ class OpenAICodexProfile(ProviderProfile):
 
         return codex_supported_efforts(model) or None
 
+    def can_disable_reasoning(self, model: str | None = None) -> bool | None:
+        """codex's own ``model/list`` ladder decides: no ``none`` level -> thinking stays on."""
+        from agent.reasoning_effort import codex_supported_efforts
+
+        levels = codex_supported_efforts(model)
+        if not levels:
+            return None
+        return "none" in levels
+
 
 openai_codex = OpenAICodexProfile(
     name="openai-codex", aliases=("codex", "openai_codex"), api_mode="codex_responses",
