@@ -315,6 +315,7 @@ from hermes_cli.subcommands.codex_runtime import build_codex_runtime_parser
 from hermes_cli.subcommands.cli_auth import build_cli_auth_parser
 from hermes_cli.subcommands.cli_session import build_cli_session_parser
 from hermes_cli.subcommands.cli_run import build_cli_run_parser
+from hermes_cli.subcommands.antigravity_runtime import build_antigravity_runtime_parser
 from hermes_cli.subcommands.egress import build_egress_parser
 from hermes_cli.subcommands.migrate import build_migrate_parser
 from hermes_cli.subcommands.checkpoints import build_checkpoints_parser
@@ -2469,7 +2470,7 @@ def cmd_console(args):
 # entry would let a plugin command silently fail to parse.
 _BUILTIN_SUBCOMMANDS = frozenset(
     {
-        "acp", "approvals", "auth", "backup", "bundles", "checkpoints", "cloud", "codex-runtime", "completion",
+        "acp", "approvals", "antigravity-runtime", "auth", "backup", "bundles", "checkpoints", "cloud", "codex-runtime", "completion",
         "clipboard", "computer-use", "connectors",
         "config", "console", "cron", "curator", "dashboard", "serve", "debug", "doctor",
         "dump", "egress", "fallback", "gateway", "hooks", "import", "insights",
@@ -3022,6 +3023,7 @@ def _build_cli_parser():
     build_cli_auth_parser(subparsers)
     build_cli_session_parser(subparsers)
     build_cli_run_parser(subparsers)
+    build_antigravity_runtime_parser(subparsers)
     build_gateway_parser(
         subparsers, cmd_gateway=cmd_gateway, cmd_proxy=cmd_proxy, cmd_gateway_enroll=cmd_gateway_enroll
     )
