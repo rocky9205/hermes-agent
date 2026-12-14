@@ -102,6 +102,19 @@ def _collapse_effort_rows(rows: list[dict[str, Any]]) -> list[dict[str, Any]]:
     return list(out.values())
 
 
+_TIER_SUFFIXES: tuple[str, ...] = ("xhigh", "medium", "high", "low", "max")
+
+
+def _split_tier_suffix(model_id: str) -> tuple[str, str | None]:
+    """``(base, tier)`` — split a trailing ``-low/-medium/-high/-xhigh`` tier suffix off a model id."""
+    lowered = model_id.strip().lower()
+    for tier in _TIER_SUFFIXES:
+        suffix = "-" + tier
+        if lowered.endswith(suffix) and len(lowered) > len(suffix):
+            return lowered[: -len(suffix)], tier
+    return lowered, None
+
+
 class AntigravityAcpMcpProfile(ProviderProfile):
     def create_client(self, **client_kwargs: Any) -> Any:
         from .client import AntigravityAcpMcpClient
@@ -222,6 +235,55 @@ class AntigravityAcpMcpProfile(ProviderProfile):
             return {}, {}
         effort = "none" if reasoning_config.get("enabled") is False else str(reasoning_config.get("effort") or "")
         return {}, ({"reasoning_effort": effort} if effort else {})
+
+    # -- provider-declared reasoning levels --------------------------------
+    def _cached_model_rows(self) -> list[dict[str, Any]]:
+        """Rows already discovered (cache only — never spawns the server)."""
+        cache_map = getattr(self, "_models_cache", None)
+        if not isinstance(cache_map, dict):
+            return []
+        rows: list[dict[str, Any]] = []
+        for entry in cache_map.values():
+            try:
+                cached_rows = entry[1]
+            except Exception:  # noqa: BLE001 - a malformed cache entry must not break the menu
+                continue
+            if isinstance(cached_rows, list):
+                rows.extend(row for row in cached_rows if isinstance(row, dict))
+        return rows
+
+    def supported_reasoning_efforts(self, model: str | None = None) -> tuple[str, ...] | None:
+        """Thinking tiers the account actually offers for *model*, from the live model ids.
+
+        agy publishes each tier as its own sibling model id (``<base>-low`` / ``-medium`` /
+        ``-high`` / ``-xhigh``), so sibling rows are the vendor's own answer — no static
+        ladder. Orchestrator ids have no siblings -> ``None`` (no declared ladder; the override
+        below still folds them to ``none``). CACHE-ONLY: ``None`` until discovery warmed it.
+        """
+        if not model:
+            return None
+        rows = self._cached_model_rows()
+        if not rows:
+            return None
+        base, _ = _split_tier_suffix(str(model))
+        found: set[str] = set()
+        for row in rows:
+            mid = str(row.get("id") or "").strip()
+            if not mid:
+                continue
+            sib_base, tier = _split_tier_suffix(mid)
+            if tier and sib_base == base:
+                found.add(tier)
+        if not found:
+            return None
+        return tuple(t for t in ("low", "medium", "high", "xhigh", "max") if t in found)
+
+    def reasoning_effort_overrides(self, model: str | None = None) -> dict[str, str] | None:
+        """orchestrator models offer no thinking tier; fold every Hermes level to ``none``."""
+        if model and "orchestrator" in str(model).lower():
+            return {level: "none" for level in
+                    ("minimal", "low", "medium", "high", "xhigh", "max")}
+        return None
 
 
 def register_parked_profiles(

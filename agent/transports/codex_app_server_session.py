@@ -258,6 +258,27 @@ class CodexAppServerSession:
         self._pending_file_changes: dict[str, str] = {}
         self._closed = False
 
+    def _probe_model_efforts(self) -> None:
+        """Best-effort: record the vendor's own effort ladder from ``model/list``.
+
+        Runs once per client handshake (and only while no ladder is on disk), so a
+        cold cache is filled by the first codex turn without delaying anything that
+        does not already pay for the handshake. Failures are swallowed — the static
+        per-generation tables remain the fallback.
+        """
+        try:
+            from agent.codex_model_efforts import needs_probe, record_codex_model_efforts
+
+            if not needs_probe():
+                return
+            client = self._client
+            if client is None:
+                return
+            reply = client.request("model/list", {}, timeout=10)
+            record_codex_model_efforts(reply)
+        except Exception:  # a probe must never fail the turn
+            logger.debug("codex model/list effort probe failed", exc_info=True)
+
     def ensure_started(self) -> str:
         """Spawn, handshake, and ``thread/start`` (or ``thread/resume`` for a stored id); idempotent, returns
         the codex thread id. A failed resume raises :class:`CodexThreadResumeError` once; the next call
@@ -267,6 +288,7 @@ class CodexAppServerSession:
         if self._client is None:
             self._client = self._client_factory(codex_bin=self._codex_bin, codex_home=self._codex_home)
             self._client.initialize(client_name="hermes", client_title="Hermes Agent", client_version=_get_hermes_version())
+            self._probe_model_efforts()
         # Permissions are NOT sent on thread/start: codex gates ``thread/start.permissions``
         # behind experimentalApi + a matching ``[permissions]`` table in ~/.codex/config.toml.
         # Hermes supplies the agent identity through its own system prompt; ``personality: "none"`` strips
