@@ -503,6 +503,12 @@ def _reg_prompt_size(sp, _p, h: CliHandlers) -> None:
     build_prompt_size_parser(sp, cmd_prompt_size=h.cmd_prompt_size)
 
 
+def _reg_cli_auth(sp, _p, _h: CliHandlers) -> None:
+    from hermes_cli.subcommands.cli_auth import build_cli_auth_parser
+
+    build_cli_auth_parser(sp)
+
+
 SUBCOMMAND_ENTRIES: tuple[SubcommandEntry, ...] = (
     SubcommandEntry(("model",), _reg_model),
     SubcommandEntry(("moa",), _reg_moa),
@@ -514,6 +520,7 @@ SUBCOMMAND_ENTRIES: tuple[SubcommandEntry, ...] = (
     SubcommandEntry(("egress",), _reg_egress),
     SubcommandEntry(("migrate",), _reg_migrate),
     SubcommandEntry(("codex-runtime",), _reg_codex_runtime),
+    SubcommandEntry(("cli-auth",), _reg_cli_auth),
     SubcommandEntry(("gateway", "proxy"), _reg_gateway),
     SubcommandEntry(("lsp",), _reg_lsp),
     SubcommandEntry(("setup",), _reg_setup),
