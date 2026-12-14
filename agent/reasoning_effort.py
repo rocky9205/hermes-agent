@@ -352,16 +352,31 @@ def explicit_route_efforts(
     config: Optional[dict[str, Any]] = None,
 ) -> tuple[str, ...]:
     """The levels a route's model EXPLICITLY declares: the user's per-model ``reasoning_efforts``,
-    else the managed local catalog's chat-template list; ``()`` when neither names any (the route
-    then takes the generic vocabulary). The entry clamp and the Desktop/``/reasoning`` level menus
-    read this one answer, so a menu never offers a level the wire would remap."""
+    else the managed local catalog's chat-template list, else what the provider PROFILE declares for
+    that model (a plugin reading the vendor's own catalog); ``()`` when none of them names any (the
+    route then takes the generic vocabulary). The entry clamp and the Desktop/``/reasoning`` level
+    menus read this one answer, so a menu never offers a level the wire would remap."""
     declared = declared_route_efforts(provider, model, base_url, config)
     if declared:
         return declared
     from hermes_cli.local_runtime.capabilities import managed_reasoning_efforts
     local = managed_reasoning_efforts(provider or "", base_url or "", model or "")
     # llama-server turns thinking off for ``none`` itself, so a chat template never sees that level.
-    return ("none", *local) if local else ()
+    if local:
+        return ("none", *local)
+    # A provider profile may declare its own ladder per model (a plugin reading the vendor's
+    # catalog); ``None``/``()`` means "undetermined" and keeps the generic vocabulary below.
+    try:
+        from providers import get_provider_profile
+
+        profile = get_provider_profile(str(provider or ""))
+        pluggable = profile.supported_reasoning_efforts(model) if profile is not None else None
+    except Exception:  # a menu/clamp must never break on a profile read
+        logging.getLogger(__name__).debug("profile effort-vocabulary lookup failed for %s", provider, exc_info=True)
+        pluggable = None
+    if pluggable:
+        return pluggable if "none" in pluggable else ("none", *pluggable)
+    return ()
 
 
 def offered_effort_levels(
@@ -419,9 +434,22 @@ def route_effort_overrides(
     provider: Optional[str], model: Optional[str], base_url: Optional[str] = None,
 ) -> Optional[dict[str, str]]:
     """The route's own answer for a level it lacks, consulted before the nearest weaker level: a
-    managed local model whose catalog entry names one. None for every other route."""
+    managed local model whose catalog entry names one, or a provider profile that publishes a
+    vendor remap (DeepSeek: ``medium``/``xhigh`` → ``high``, the levels its API folds them onto).
+    None for every other route."""
     from hermes_cli.local_runtime.capabilities import managed_reasoning_effort_overrides
-    return managed_reasoning_effort_overrides(provider or "", base_url or "", model or "")
+    managed = managed_reasoning_effort_overrides(provider or "", base_url or "", model or "")
+    if managed:
+        return managed
+    try:
+        from providers import get_provider_profile
+
+        profile = get_provider_profile(str(provider or ""))
+        declared = profile.reasoning_effort_overrides(model) if profile is not None else None
+    except Exception:  # a clamp must never break on a profile read
+        logging.getLogger(__name__).debug("provider effort-override lookup failed for %s", provider, exc_info=True)
+        return None
+    return dict(declared) if declared else None
 
 
 def route_effort(

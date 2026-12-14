@@ -568,6 +568,20 @@ class ProviderProfile:
         """
         return None
 
+    def reasoning_effort_overrides(
+        self, model: str | None = None
+    ) -> dict[str, str] | None:
+        """Vendor remap for Hermes ladder levels this provider does not have.
+
+        ``{requested: sent}`` — consulted by ``agent.reasoning_effort.clamp_effort`` BEFORE the
+        nearest-weaker fallback, so a vendor that folds two ladder steps onto one real level keeps
+        its documented behaviour (DeepSeek: ``medium`` and ``xhigh`` both run ``high``) instead of
+        being clamped down to ``low``. Keys/values outside the wire vocabulary are ignored.
+
+        Default: None (no remap — pure nearest-weaker clamping).
+        """
+        return None
+
     # ── L1 wire seams (per-model wire, endpoint-keyed headers, max-tokens param) ──
     # Endpoint-keyed hooks take the request's ``base_url``: core asks the named provider's profile first,
     # then any registered profile overriding the hook (``agent.provider_route_hooks``), so a ``custom``
