@@ -220,5 +220,17 @@ class AntigravityCLI(VendorCLI):
     def self_update(self) -> CommandResult:
         return self.run(["update"], timeout=900.0)
 
+    # -- device ----------------------------------------------------------
+    # agy remote-control: start / status / stop (no pairing code)
+    remote_control_actions = ("start", "status", "stop")
+
+    def mic_serve(self, *, addr: str | None = None) -> CommandResult:
+        # agy mic-serve is a foreground server serving this host's microphone over
+        # HTTP; it does not daemonise, so it is not something a short-lived CLI call
+        # should start. Report the supported flag instead of blocking a turn.
+        raise Unsupported(
+            "agy mic-serve is a foreground server (default 127.0.0.1:4713); "
+            "run `agy mic-serve` in its own terminal")
+
 
 register(AntigravityCLI())

@@ -123,8 +123,32 @@ def cmd_diag(args: argparse.Namespace) -> int:
     return _listing(args, args.diag_action)
 
 
+def cmd_device(args: argparse.Namespace) -> int:
+    if args.device_action == "mic-serve":
+        try:
+            result = get_vendor(args.vendor).mic_serve(addr=getattr(args, "addr", None))
+        except Unsupported as exc:
+            return _handle_unsupported(exc, args.vendor, args.json)
+        return _report(args, result)
+
+    action = getattr(args, "action", None)
+    mutating = action in ("start", "stop")
+    if mutating and not getattr(args, "yes", False):
+        message = f"remote-control {action} changes a daemon; pass --yes to confirm"
+        if args.json:
+            print(json.dumps({"vendor": args.vendor, "refused": message}, indent=2))
+        else:
+            print(f"{args.vendor}: {message}", file=sys.stderr)
+        return EXIT_UNSUPPORTED
+    try:
+        result = get_vendor(args.vendor).remote_control(action)
+    except Unsupported as exc:
+        return _handle_unsupported(exc, args.vendor, args.json)
+    return _report(args, result)
+
+
 def build_cli_run_parser(subparsers) -> None:
-    """Attach ``cli-run``, ``cli-review`` and ``cli-ext`` to ``subparsers``."""
+    """Attach ``cli-run``, ``cli-review``, ``cli-ext``, ``cli-diag`` and ``cli-device``."""
     # -- one-shot execution ------------------------------------------------
     run_parser = subparsers.add_parser(
         "cli-run",
@@ -206,3 +230,27 @@ def build_cli_run_parser(subparsers) -> None:
         return 0
 
     diag_parser.set_defaults(func=_print_diag_help)
+
+    # -- device / remote control -------------------------------------------
+    device_parser = subparsers.add_parser(
+        "cli-device", help="Vendor device verbs: remote-control, mic-serve")
+    device_actions = device_parser.add_subparsers(dest="device_action")
+
+    rc_parser = device_actions.add_parser("remote-control", help="Vendor remote-control daemon")
+    rc_parser.add_argument("action", help="start | stop | status | pair")
+    rc_parser.add_argument("vendor", help="codex | antigravity")
+    rc_parser.add_argument("--yes", action="store_true", help="Confirm start/stop")
+    rc_parser.add_argument("--json", action="store_true")
+    rc_parser.set_defaults(func=cmd_device)
+
+    mic_parser = device_actions.add_parser("mic-serve", help="Serve this host's microphone (agy)")
+    mic_parser.add_argument("vendor")
+    mic_parser.add_argument("--addr", default=None, help="Listen address (agy: default 127.0.0.1:4713)")
+    mic_parser.add_argument("--json", action="store_true")
+    mic_parser.set_defaults(func=cmd_device)
+
+    def _print_device_help(args):
+        device_parser.print_help()
+        return 0
+
+    device_parser.set_defaults(func=_print_device_help)
