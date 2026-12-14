@@ -143,6 +143,11 @@ class AntigravityAppServerClient:
         return result
 
     # ── lifecycle ─────────────────────────────────────────────────────────────────────
+    @property
+    def initialized(self) -> bool:
+        """True once ``initialize`` completed (several sessions may share one client)."""
+        return self._initialized
+
     def is_alive(self) -> bool:
         return not self._closed and self._proc.poll() is None
 
@@ -166,7 +171,7 @@ class AntigravityAppServerClient:
             with contextlib.suppress(Exception):
                 thread.join(timeout=1.0)
 
-    def __enter__(self) -> "AntigravityAppServerClient":
+    def __enter__(self) -> AntigravityAppServerClient:
         return self
 
     def __exit__(self, *exc: object) -> None:
@@ -331,7 +336,7 @@ def check_agy_binary(agy_bin: str = "agy", min_version: tuple[int, int, int] = (
     """``(ok, detail)`` for an install check: present, runnable, and new enough."""
     try:
         proc = subprocess.run(
-            [agy_bin, "--version"], capture_output=True, text=True, timeout=15,
+            [agy_bin, "--version"], capture_output=True, text=True, timeout=15, check=False,
             encoding="utf-8", errors="replace",
         )
     except FileNotFoundError:
