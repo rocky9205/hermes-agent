@@ -263,16 +263,27 @@ def _turn_result(
     }
 
 
-def _persist_projected_messages(agent: Any, turn: TurnResult, messages: list[dict[str, Any]]) -> bool:
-    if not turn.projected_messages:
+def _persist_projected_messages(
+    agent: Any, turn: TurnResult, messages: list[dict[str, Any]], *, final_text: Any = None
+) -> bool:
+    """Append the projected tool rows AND the assistant reply that ends the turn.
+
+    A text-only turn projects no messages at all (the reply accumulates as deltas), so the
+    final assistant row is added here — otherwise the transcript loses the answer while the
+    live stream showed it.
+    """
+    rows = list(turn.projected_messages)
+    if isinstance(final_text, str) and final_text.strip():
+        rows.append({"role": "assistant", "content": final_text})
+    if not rows:
         return False
     try:
         from agent.message_metadata import append_message
 
-        for message in turn.projected_messages:
+        for message in rows:
             append_message(messages, message)
     except Exception:
-        messages.extend(turn.projected_messages)
+        messages.extend(rows)
     db = getattr(agent, "_session_db", None)
     flush = getattr(agent, "_flush_messages_to_session_db", None)
     if db is None or not callable(flush):
@@ -350,7 +361,9 @@ def run_antigravity_app_server_turn(
                 "pre_transform_response": public_pre_transform(agent, pre_transform),
             }
 
-    persisted = _persist_projected_messages(agent, turn, messages)
+    persisted = _persist_projected_messages(
+        agent, turn, messages, final_text=None if turn.cancelled else final_response
+    )
     if persisted and turn.session_id:
         _store_session_id(agent, turn.session_id)
 
