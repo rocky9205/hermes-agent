@@ -180,6 +180,38 @@ class VendorCLI:
     def compact_sessions(self, session_ids: Sequence[str] = ()) -> CommandResult:
         raise Unsupported(f"{self.name} cannot compact sessions")
 
+    # -- run / review ---------------------------------------------------
+    def run_prompt(
+        self,
+        prompt: str,
+        *,
+        model: Optional[str] = None,
+        sandbox: Optional[str] = None,
+        cwd: Optional[str] = None,
+        json_events: bool = False,
+        timeout: float = 600.0,
+        extra: Sequence[str] = (),
+    ) -> CommandResult:
+        raise Unsupported(f"{self.name} has no one-shot run verb")
+
+    def review(
+        self,
+        *,
+        base: Optional[str] = None,
+        commit: Optional[str] = None,
+        uncommitted: bool = False,
+        prompt: Optional[str] = None,
+        timeout: float = 900.0,
+    ) -> CommandResult:
+        raise Unsupported(f"{self.name} has no review verb")
+
+    # -- extensions -----------------------------------------------------
+    def list_mcp(self) -> str:
+        raise Unsupported(f"{self.name} exposes no MCP listing")
+
+    def list_plugins(self) -> str:
+        raise Unsupported(f"{self.name} exposes no plugin listing")
+
     # -- helpers --------------------------------------------------------
     def version(self) -> Optional[str]:
         try:

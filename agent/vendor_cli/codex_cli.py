@@ -195,5 +195,49 @@ class CodexCLI(VendorCLI):
             catalog.append((model_id, _first(entry, ("displayName", "name", "title")) or ""))
         return catalog
 
+    # -- run / review (CLI) ----------------------------------------------
+    def run_prompt(self, prompt, *, model=None, sandbox=None, cwd=None,
+                   json_events=False, timeout=600.0, extra=()) -> CommandResult:
+        if not str(prompt or "").strip():
+            raise Unsupported("run needs a prompt")
+        args = ["exec"]
+        if json_events:
+            args.append("--json")
+        if model:
+            args += ["-m", str(model)]
+        if sandbox:
+            args += ["-s", str(sandbox)]
+        if cwd:
+            args += ["-C", str(cwd)]
+        args += [str(a) for a in extra]
+        args.append(str(prompt))
+        return self.run(args, timeout=timeout)
+
+    def review(self, *, base=None, commit=None, uncommitted=False, prompt=None,
+               timeout=900.0) -> CommandResult:
+        args = ["review"]
+        if uncommitted:
+            args.append("--uncommitted")
+        if base:
+            args += ["--base", str(base)]
+        if commit:
+            args += ["--commit", str(commit)]
+        if prompt:
+            args.append(str(prompt))
+        return self.run(args, timeout=timeout)
+
+    # -- extensions (CLI) ------------------------------------------------
+    def list_mcp(self) -> str:
+        result = self.run(["mcp", "list"], timeout=90.0)
+        if not result.ok:
+            raise Unsupported(f"codex mcp list failed: {result.text() or result.returncode}")
+        return result.text()
+
+    def list_plugins(self) -> str:
+        result = self.run(["plugin", "list"], timeout=90.0)
+        if not result.ok:
+            raise Unsupported(f"codex plugin list failed: {result.text() or result.returncode}")
+        return result.text()
+
 
 register(CodexCLI())
