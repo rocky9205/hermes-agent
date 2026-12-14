@@ -267,5 +267,9 @@ class CodexCLI(VendorCLI):
     def self_update(self) -> CommandResult:
         return self.run(["update"], timeout=900.0)
 
+    # -- device ----------------------------------------------------------
+    # codex remote-control: start / stop / pair (no status subcommand)
+    remote_control_actions = ("start", "stop", "pair")
+
 
 register(CodexCLI())

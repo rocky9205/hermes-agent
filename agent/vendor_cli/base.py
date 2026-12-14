@@ -233,6 +233,19 @@ class VendorCLI:
     def self_update(self) -> CommandResult:
         raise Unsupported(f"{self.name} cannot self-update from here")
 
+    # -- device / remote control ------------------------------------------
+    remote_control_actions: tuple[str, ...] = ()
+
+    def remote_control(self, action: str, *, timeout: float = 120.0) -> CommandResult:
+        if not action or action not in self.remote_control_actions:
+            known = ", ".join(self.remote_control_actions) or "none"
+            raise Unsupported(
+                f"{self.name} remote-control has no {action!r} action (known: {known})")
+        return self.run(["remote-control", action], timeout=timeout)
+
+    def mic_serve(self, *, addr: str | None = None) -> CommandResult:
+        raise Unsupported(f"{self.name} has no mic-serve verb")
+
     # -- helpers --------------------------------------------------------
     def version(self) -> Optional[str]:
         try:
