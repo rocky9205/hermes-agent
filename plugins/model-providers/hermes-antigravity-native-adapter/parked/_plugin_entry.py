@@ -302,6 +302,24 @@ class AntigravityAcpMcpProfile(ProviderProfile):
             return None
         return tuple(t for t in ("low", "medium", "high", "xhigh", "max") if t in found)
 
+    def reasoning_available(self, model: str | None = None) -> bool | None:
+        """agy exposes thinking tiers only through tiered sibling model ids; an id with no
+        siblings (the orchestrator models) has no reasoning-level control at all -> False."""
+        if not model:
+            return None
+        rows = self._cached_model_rows()
+        if not rows:
+            return None
+        base, _ = _split_tier_suffix(str(model))
+        for row in rows:
+            mid = str(row.get("id") or "").strip()
+            if not mid:
+                continue
+            sib_base, tier = _split_tier_suffix(mid)
+            if tier and sib_base == base:
+                return True
+        return False
+
     def reasoning_effort_overrides(self, model: str | None = None) -> dict[str, str] | None:
         """orchestrator models offer no thinking tier; fold every Hermes level to ``none``."""
         if model and "orchestrator" in str(model).lower():
