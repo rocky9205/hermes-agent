@@ -20,3 +20,7 @@
 from hermes_agent.compat.loaded_modules import rebind_loaded_modules
 
 rebind_loaded_modules(__name__)
+
+from approval.external_runtime import request_external_runtime_approval
+
+__all__ = ["request_external_runtime_approval"]

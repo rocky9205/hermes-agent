@@ -110,8 +110,8 @@ def _session_gate(agent: Any) -> Optional[str]:
     """Why *agent*'s chat is never compacted at the cache edge, or None (cheap checks only)."""
     if agent is None or not getattr(agent, "compression_enabled", False):
         return "disabled"
-    if getattr(agent, "api_mode", None) == "codex_app_server":
-        return "codex_app_server"
+    if getattr(agent, "api_mode", None) in ("codex_app_server", "antigravity_acp"):
+        return str(getattr(agent, "api_mode", None))
     if not human_paced(agent):
         return "machine_paced"
     threshold = getattr(getattr(agent, "context_compressor", None), "threshold_tokens", 0) or 0

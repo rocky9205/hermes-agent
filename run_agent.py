@@ -982,6 +982,7 @@ class AIAgent(
         # The Codex app-server child is an LLM client, not session tool state: the evicted instance is popped
         # from the cache and a rebuilt agent spawns its own child, so an unclosed one leaks for the gateway's life.
         _quietly(self._close_codex_session)
+        _quietly(self._close_antigravity_acp_session)
         if getattr(self, "_memory_manager", None) is not None:
             _quietly(self._memory_manager.release_soft)
         from agent.prepared_compaction import release_for_agent
@@ -1001,6 +1002,7 @@ class AIAgent(
         _quietly(self._drop_shared_client, lambda c: self._close_openai_client(c, reason="agent_close", shared=True))
         self._close_request_clients("agent_close")
         _quietly(self._close_codex_session)
+        _quietly(self._close_antigravity_acp_session)
         # Free conversation history proactively: callers may still hold the closed agent. The DB-flush
         # settled-prefix snapshot and the streamed-text accumulator are shadow copies of the same transcript;
         # on a closed delegate child they were the only remaining owners, pinning its history in the parent heap.
@@ -1063,6 +1065,11 @@ class AIAgent(
         if codex_session is not None:
             self._codex_session = None
             codex_session.close()
+
+    def _close_antigravity_acp_session(self) -> None:
+        """Close the Antigravity ACP session if active."""
+        from agent.antigravity_acp_runtime import close_antigravity_acp_session
+        close_antigravity_acp_session(self)
 
     @staticmethod
     def _trim_process_memory() -> None:
