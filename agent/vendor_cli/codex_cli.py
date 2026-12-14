@@ -197,9 +197,19 @@ class CodexCLI(VendorCLI):
 
     # -- run / review (CLI) ----------------------------------------------
     def run_prompt(self, prompt, *, model=None, sandbox=None, cwd=None,
-                   json_events=False, timeout=600.0, extra=()) -> CommandResult:
+                   json_events=False, timeout=600.0, extra=(), mode=None,
+                   settings=None, project=None, new_project=False, remote_agent=False,
+                   continue_last=False, conversation=None, config=()) -> CommandResult:
         if not str(prompt or "").strip():
             raise Unsupported("run needs a prompt")
+        unsupported = [name for name, value in (
+            ("mode", mode), ("settings", settings), ("project", project),
+            ("new_project", new_project), ("remote_agent", remote_agent),
+            ("continue_last", continue_last), ("conversation", conversation),
+        ) if value not in (None, False, "")]
+        if unsupported:
+            raise Unsupported(
+                f"codex has no {'/'.join(unsupported)}; use --config key=value or --extra")
         args = ["exec"]
         if json_events:
             args.append("--json")
@@ -209,6 +219,8 @@ class CodexCLI(VendorCLI):
             args += ["-s", str(sandbox)]
         if cwd:
             args += ["-C", str(cwd)]
+        for item in config or ():
+            args += ["-c", str(item)]
         args += [str(a) for a in extra]
         args.append(str(prompt))
         return self.run(args, timeout=timeout)
@@ -238,6 +250,22 @@ class CodexCLI(VendorCLI):
         if not result.ok:
             raise Unsupported(f"codex plugin list failed: {result.text() or result.returncode}")
         return result.text()
+
+    # -- diagnostics (CLI) -----------------------------------------------
+    def doctor(self) -> str:
+        result = self.run(["doctor"], timeout=180.0)
+        if not result.ok:
+            raise Unsupported(f"codex doctor failed: {result.text() or result.returncode}")
+        return result.text()
+
+    def features(self) -> str:
+        result = self.run(["features", "list"], timeout=60.0)
+        if not result.ok:
+            raise Unsupported(f"codex features list failed: {result.text() or result.returncode}")
+        return result.text()
+
+    def self_update(self) -> CommandResult:
+        return self.run(["update"], timeout=900.0)
 
 
 register(CodexCLI())

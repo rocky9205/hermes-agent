@@ -156,10 +156,15 @@ class AntigravityCLI(VendorCLI):
 
     # -- run (print mode) ------------------------------------------------
     def run_prompt(self, prompt, *, model=None, sandbox=None, cwd=None,
-                   json_events=False, timeout=600.0, extra=()) -> CommandResult:
+                   json_events=False, timeout=600.0, extra=(), mode=None,
+                   settings=None, project=None, new_project=False, remote_agent=False,
+                   continue_last=False, conversation=None, config=()) -> CommandResult:
         """One-shot ``agy -p``. ``cwd`` is expressed as ``--add-dir`` (agy's workspace model)."""
         if not str(prompt or "").strip():
             raise Unsupported("run needs a prompt")
+        if config:
+            raise Unsupported(
+                "agy has no -c key=value; use --settings '<json>' or --extra")
         args: list[str] = []
         if model:
             args += ["--model", str(model)]
@@ -167,6 +172,20 @@ class AntigravityCLI(VendorCLI):
             args.append("--sandbox")
         if cwd:
             args += ["--add-dir", str(cwd)]
+        if mode:
+            args += ["--mode", str(mode)]
+        if settings:
+            args += ["--settings", str(settings)]
+        if project:
+            args += ["--project", str(project)]
+        if new_project:
+            args.append("--new-project")
+        if remote_agent:
+            args.append("--remote-agent")
+        if continue_last:
+            args.append("--continue")
+        if conversation:
+            args += ["--conversation", str(conversation)]
         args += ["--output-format", "json" if json_events else "text"]
         args += [str(a) for a in extra]
         args += ["-p", str(prompt)]
@@ -190,6 +209,16 @@ class AntigravityCLI(VendorCLI):
         if not result.ok:
             raise Unsupported(f"agy plugin list failed: {result.text() or result.returncode}")
         return result.text()
+
+    # -- diagnostics -----------------------------------------------------
+    def changelog(self) -> str:
+        result = self.run(["changelog"], timeout=90.0)
+        if not result.ok:
+            raise Unsupported(f"agy changelog failed: {result.text() or result.returncode}")
+        return result.text()
+
+    def self_update(self) -> CommandResult:
+        return self.run(["update"], timeout=900.0)
 
 
 register(AntigravityCLI())

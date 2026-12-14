@@ -75,8 +75,8 @@ and reports `unsupported` for the rest (never fakes it).
 | session | `list` `resume` `fork` `queue` `archive` `delete` `compact` | `agents`, `resume`, `fork`, `queue`, `archive`, `delete`, `unarchive` | `conversations list/clean/compact`, `--continue`, `--conversation` | next |
 | run | `exec` `exec-stream` `review` | `exec --json`, `review --base/--commit/--uncommitted` | `-p` + `--output-format json`, plan mode via `--extra` | **done** (`cli-run`, `cli-review`) |
 | ext | `mcp-list`, `plugin-list` | `mcp list`, `plugin list` | `mcp list`, `plugin list` | **done** (`cli-ext`) |
-| param | `mode` `sandbox` `add-dir` `settings` `project` | sandbox policy | `--mode --sandbox --add-dir --settings --project` | after run |
-| diag | `doctor` `features` `version` `update` `changelog` | `doctor features update` | `update changelog install` | last |
+| param | `mode` `sandbox` `add-dir` `settings` `project` | `-c`, `-s`, `-C` | `--mode --sandbox --add-dir --settings --project --new-project --remote-agent --continue --conversation` | **done** (`cli-run` flags) |
+| diag | `doctor` `features` `version` `update` `changelog` | `doctor`, `features list`, `update` | `changelog`, `update` | **done** (`cli-diag`) |
 | device | `remote-control` `mic-serve` | `remote-control` | `remote-control`, `mic-serve` | optional |
 
 ## 4. Rules the adapters must keep

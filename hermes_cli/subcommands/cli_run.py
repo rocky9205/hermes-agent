@@ -58,6 +58,14 @@ def cmd_run(args: argparse.Namespace) -> int:
             json_events=args.events,
             timeout=args.timeout,
             extra=tuple(args.extra or ()),
+            mode=args.mode,
+            settings=args.settings,
+            project=args.project,
+            new_project=args.new_project,
+            remote_agent=args.remote_agent,
+            continue_last=args.continue_last,
+            conversation=args.conversation,
+            config=tuple(args.config or ()),
         )
     except Unsupported as exc:
         return _handle_unsupported(exc, args.vendor, args.json)
@@ -95,6 +103,26 @@ def cmd_plugin_list(args: argparse.Namespace) -> int:
     return _listing(args, "list_plugins")
 
 
+DIAG_METHODS = ("doctor", "features", "changelog")
+
+
+def cmd_diag(args: argparse.Namespace) -> int:
+    if args.diag_action == "update":
+        if not args.yes:
+            message = "update is destructive; pass --yes to confirm"
+            if args.json:
+                print(json.dumps({"vendor": args.vendor, "refused": message}, indent=2))
+            else:
+                print(f"{args.vendor}: {message}", file=sys.stderr)
+            return EXIT_UNSUPPORTED
+        try:
+            result = get_vendor(args.vendor).self_update()
+        except Unsupported as exc:
+            return _handle_unsupported(exc, args.vendor, args.json)
+        return _report(args, result)
+    return _listing(args, args.diag_action)
+
+
 def build_cli_run_parser(subparsers) -> None:
     """Attach ``cli-run``, ``cli-review`` and ``cli-ext`` to ``subparsers``."""
     # -- one-shot execution ------------------------------------------------
@@ -111,6 +139,17 @@ def build_cli_run_parser(subparsers) -> None:
     run_parser.add_argument("--events", action="store_true", help="JSONL events (codex) / JSON")
     run_parser.add_argument("--timeout", type=float, default=600.0)
     run_parser.add_argument("--extra", nargs="*", default=None, help="Extra vendor flags")
+    # session parameters (agy exposes all of these; codex rejects what it lacks)
+    run_parser.add_argument("--mode", default=None, help="agy --mode accept-edits|auto|plan")
+    run_parser.add_argument("--settings", default=None, help="agy --settings '<json>'")
+    run_parser.add_argument("--project", default=None, help="agy --project ID|name")
+    run_parser.add_argument("--new-project", action="store_true", help="agy --new-project")
+    run_parser.add_argument("--remote-agent", action="store_true", help="agy --remote-agent")
+    run_parser.add_argument("--continue", dest="continue_last", action="store_true",
+                            help="agy --continue (most recent conversation)")
+    run_parser.add_argument("--conversation", default=None, help="agy --conversation ID")
+    run_parser.add_argument("--config", nargs="*", default=None,
+                            help="codex -c key=value (repeatable)")
     run_parser.add_argument("--json", action="store_true")
     run_parser.set_defaults(func=cmd_run)
 
@@ -144,3 +183,26 @@ def build_cli_run_parser(subparsers) -> None:
         return 0
 
     ext_parser.set_defaults(func=_print_help)
+
+    # -- diagnostics -------------------------------------------------------
+    diag_parser = subparsers.add_parser(
+        "cli-diag", help="Vendor diagnostics: doctor / features / changelog / update")
+    diag_actions = diag_parser.add_subparsers(dest="diag_action")
+    for name, helptext in (
+        ("doctor", "Run the vendor's install/config health check"),
+        ("features", "List the vendor's feature flags"),
+        ("changelog", "Show the vendor's changelog"),
+        ("update", "Update the vendor CLI (needs --yes)"),
+    ):
+        sub = diag_actions.add_parser(name, help=helptext)
+        sub.add_argument("vendor")
+        sub.add_argument("--json", action="store_true")
+        if name == "update":
+            sub.add_argument("--yes", action="store_true", help="Confirm the update")
+        sub.set_defaults(func=cmd_diag)
+
+    def _print_diag_help(args):
+        diag_parser.print_help()
+        return 0
+
+    diag_parser.set_defaults(func=_print_diag_help)
