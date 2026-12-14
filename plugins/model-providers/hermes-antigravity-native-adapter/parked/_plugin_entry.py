@@ -220,6 +220,18 @@ class AntigravityAcpMcpProfile(ProviderProfile):
             return None
         with cache_lock:
             cache_map[cache_key] = (time.monotonic() + _discovery_ttl(raw_env), list(rows))
+        # Persist the raw model ids (incl. effort siblings) so a fresh process (the
+        # Desktop inventory payload) can derive reasoning tiers without spawning agy.
+        try:
+            import json as _json
+            from pathlib import Path as _Path
+
+            _home = _Path(os.environ.get("HERMES_HOME") or (_Path.home() / ".hermes"))
+            _tiers = _home / "cache" / "antigravity-model-ids.json"
+            _tiers.parent.mkdir(parents=True, exist_ok=True)
+            _tiers.write_text(_json.dumps([r.get("id") for r in rows if isinstance(r, dict)]), encoding="utf-8")
+        except Exception:  # noqa: BLE001 - a cache write must never fail discovery
+            pass
         return rows
 
     def fetch_models(self, *, api_key: str | None = None, base_url: str | None = None,
@@ -250,6 +262,18 @@ class AntigravityAcpMcpProfile(ProviderProfile):
                 continue
             if isinstance(cached_rows, list):
                 rows.extend(row for row in cached_rows if isinstance(row, dict))
+        if not rows:
+            # fresh process: the ids persisted by a prior discovery still carry the tiers
+            try:
+                import json as _json
+                from pathlib import Path as _Path
+
+                _home = _Path(os.environ.get("HERMES_HOME") or (_Path.home() / ".hermes"))
+                ids = _json.loads((_home / "cache" / "antigravity-model-ids.json").read_text(encoding="utf-8"))
+                if isinstance(ids, list):
+                    rows = [{"id": str(i)} for i in ids if isinstance(i, str) and i]
+            except Exception:  # noqa: BLE001 - cold disk cache is just "unknown"
+                pass
         return rows
 
     def supported_reasoning_efforts(self, model: str | None = None) -> tuple[str, ...] | None:
