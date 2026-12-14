@@ -2349,6 +2349,12 @@ def probe_api_models(
             _probe_neg_cache.pop(_neg_key, None)
         from hermes_cli.chat_catalog import note_catalog_item
 
+        try:  # vendor-published effort ladders (DeepSeek-style `effort.supported_levels`)
+            from agent.provider_effort_caps import record_discovered_efforts
+
+            record_discovered_efforts(candidate_base, data.get("data", []))
+        except Exception:  # a capability cache must never break model listing
+            pass
         probed = []
         for item in data.get("data", []):
             if isinstance(item, dict) and note_catalog_item(item):
