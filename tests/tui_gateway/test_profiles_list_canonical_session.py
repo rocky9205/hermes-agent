@@ -127,6 +127,21 @@ def test_canonical_session_is_the_bot_chat_row_not_latest(home):
     assert row["last_session"]["id"] == "other1"
 
 
+def test_canonical_session_fills_last_session_when_nothing_listable(home):
+    """A bot whose only conversation is the hidden Bot Chat (codex/antigravity profiles) keeps
+    "Open recent session" usable: last_session mirrors canonical_session instead of None."""
+    db = _db(home)
+    _add_session(db, "foreveronly", title="Bot Chat", ts=1000,
+                 text="forever chat content", hidden=True)
+    db.close()
+
+    row = _row(_profiles({}), "default")
+
+    assert row["canonical_session"]["id"] == "foreveronly"
+    assert row["last_session"]["id"] == "foreveronly"
+    assert row["last_session"]["title"] == "Bot Chat"
+
+
 def test_canonical_session_resolves_hidden_row(home):
     db = _db(home)
     _add_session(db, "hiddenchat", title="Bot Chat", ts=1000,

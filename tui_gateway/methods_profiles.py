@@ -232,9 +232,14 @@ def _profile_session_fields(row, profile_path):
             if _try(lambda: store_exists(scope), False):
                 persistence = _try(lambda: handles.enter_context(open_persistence_reader(scope.profile_dir)), None)
             last, worker = _latest_profile_session_rows(persistence)
+            canonical = _canonical_session_row(persistence, profile_path)
+            if last is None and canonical is not None:
+                # A bot that only ever chatted through its canonical Bot Chat (codex/antigravity
+                # profiles here): the desktop's "Open recent session" reads last_session, so hand
+                # it the canonical chat rather than leaving the item disabled forever.
+                last = dict(canonical)
             # Resolved server-side on every listing so no client carries a session pointer.
-            return {"last_session": last, "worker_session": worker,
-                    "canonical_session": _canonical_session_row(persistence, profile_path)}
+            return {"last_session": last, "worker_session": worker, "canonical_session": canonical}
 
     # These three are a pure function of the profile's session store, and the roster re-asks every
     # 5s per connection — so they are reused while that store has not moved (#117257).
