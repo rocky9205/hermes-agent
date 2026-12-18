@@ -265,7 +265,7 @@ def _route_turn_images(agent, prompt: Any, attachments: list[str]) -> Any:
         for kind in ("audio", "video"):
             modes[kind] = decide_media_input_mode(
                 kind, _provider, _model, cfg, requested_provider=requested, api_mode=api_mode)
-        if api_mode == "codex_app_server":
+        if api_mode in ("codex_app_server", "antigravity_acp", "antigravity_app_server"):
             modes = dict.fromkeys(modes, "text")
     except Exception as _img_exc:  # health: allow BLE001 -- routing must degrade to path notes, never drop the turn
         print(f"[tui_gateway] image_routing decision failed, defaulting to text: {_img_exc}", file=sys.stderr)

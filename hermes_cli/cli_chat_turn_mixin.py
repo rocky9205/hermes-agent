@@ -371,6 +371,8 @@ class CLIChatTurnMixin:
             modes["image"] = decide_image_input_mode(
                 _img_provider.strip(), _img_model.strip(), cfg, requested_provider=requested)
             api_mode = str(getattr(getattr(self, "agent", None), "api_mode", "") or "")
+            if api_mode in ("codex_app_server", "antigravity_acp", "antigravity_app_server"):
+                modes = dict.fromkeys(modes, "text")
             for kind in ("audio", "video") if (audio or video) else ():
                 modes[kind] = decide_media_input_mode(
                     kind, _img_provider.strip(), _img_model.strip(), cfg, requested_provider=requested, api_mode=api_mode)

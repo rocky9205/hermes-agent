@@ -34,7 +34,9 @@ def persistent_available(
     if not is_gpt63_astra_model(str(model or "")):
         return False
     mode = str(api_mode or "").strip().lower()
-    if mode and mode not in _RUNTIME_WORDS and mode not in {"codex_responses", "codex_app_server"}:
+    if mode and mode not in _RUNTIME_WORDS and mode not in {
+        "codex_responses", "codex_app_server", "antigravity_acp", "antigravity_app_server",
+    }:
         return False
     return persistent_offered(model, provider=provider, base_url=base_url)
 

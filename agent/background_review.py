@@ -1335,7 +1335,8 @@ def _review_media_modes(provider: str, model: str, api_mode: str, requested_prov
     """``{kind: "native"|"text"}`` for a review fork on this route — the decision a turn on the same
     route gets (``agent/image_routing.py``, ``agent/media_input.py``). Fails closed to ``text``."""
     modes = dict.fromkeys(_NATIVE_MEDIA_KINDS, "text")
-    if api_mode == "codex_app_server":
+    from agent.media_input import TEXT_ONLY_MEDIA_API_MODES
+    if api_mode in TEXT_ONLY_MEDIA_API_MODES:
         return modes
     try:
         from agent.image_routing import decide_image_input_mode

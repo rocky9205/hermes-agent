@@ -47,6 +47,10 @@ _AMBIGUOUS_EXTENSIONS = frozenset({".webm", ".mp4", ".ogg", ".3gp", ".mkv"})
 _VALID_MODES = frozenset({"auto", "native", "text"})
 # Wires whose converters carry ``input_audio``; Anthropic/Bedrock/app-server have no audio part.
 _AUDIO_API_MODES = frozenset({"", "chat_completions", "codex_responses"})
+# Runtimes whose turn wire is text-only: no native image/audio/video parts reach the model.
+# codex_app_server ships images through its own turn input but not video/audio; the
+# antigravity ACP runtimes send a text prompt only (agent/antigravity_acp_runtime.py).
+TEXT_ONLY_MEDIA_API_MODES = frozenset({"codex_app_server", "antigravity_acp", "antigravity_app_server"})
 
 MAX_AUDIO_SECONDS = 20 * 60
 # Base64 inflates by 4/3; 36 MiB raw stays under the 50 MiB inline data-URL cap with the prefix.
@@ -156,7 +160,7 @@ def decide_media_input_mode(
     """
     agent_cfg = cfg.get("agent") if isinstance(cfg, dict) else None
     configured = _coerce_mode(agent_cfg.get(f"{kind}_input_mode") if isinstance(agent_cfg, dict) else None)
-    if api_mode == "codex_app_server" or (kind == "audio" and (api_mode or "") not in _AUDIO_API_MODES):
+    if api_mode in TEXT_ONLY_MEDIA_API_MODES or (kind == "audio" and (api_mode or "") not in _AUDIO_API_MODES):
         return "text"
     if configured != "auto":
         return configured
